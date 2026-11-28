@@ -1,0 +1,7 @@
+docker run -dit --name crossexam-interactive -v "E:\AgenticAI_Mayank_Aggarwal\crossexam-project:/app" -w /app -e PYTHONPATH=/app crossexam-steps:lab sh
+
+
+run1.sh
+
+export MSYS_NO_PATHCONV=1
+
