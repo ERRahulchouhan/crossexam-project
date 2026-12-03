@@ -286,7 +286,7 @@ gcloud storage buckets create gs://YOUR_PROJECT_ID-tfstate --location=asia-south
 ```cmd
 cd infra\terraform
 copy terraform.tfvars.example terraform.tfvars
-REM set project_id, github_repository and alert_email
+REM set project_id, github_repository (owner/repo, not a URL) and alert_email
 notepad terraform.tfvars
 terraform init -backend-config="bucket=YOUR_PROJECT_ID-tfstate"
 terraform apply
@@ -323,7 +323,7 @@ With `llm_provider = "vertex"`, skip this. To turn on LangSmith, add `crossexam-
 | `GCP_DEPLOYER_SA` | `crossexam-deployer@my-project-id.iam.gserviceaccount.com` | `terraform output -raw github_deployer_service_account` |
 | `PUBLIC_WEB` *(optional)* | `true` | Set only for a public demo load balancer (see **Access** below) |
 
-Then push to `main`, or run the **deploy** workflow from the Actions tab. Each deploy builds the image, runs the migration Job, rolls out `infra/k8s` and runs a smoke test through the web screen to the database, authenticated with Workload Identity Federation. On an empty database the migration Job also loads the demo master data (suppliers, purchase orders, goods receipts), generated exactly as `scripts\demo-data.cmd` does, so the files from `data\generated\files` match it; later deploys leave master data alone. Keep `DEMO_SHIPMENTS` in `infra/k8s/migrate/job.yaml` equal to the shipment count you generate locally (default 60), or set it to `"0"` to skip demo data. If the login step fails with "rejected by the attribute condition", `github_repository` in `terraform.tfvars` does not match the repository name exactly (capitalisation counts).
+Then push to `main`, or run the **deploy** workflow from the Actions tab. Each deploy builds the image, runs the migration Job, rolls out `infra/k8s` and runs a smoke test through the web screen to the database, authenticated with Workload Identity Federation. On an empty database the migration Job also loads the demo master data (suppliers, purchase orders, goods receipts), generated exactly as `scripts\demo-data.cmd` does, so the files from `data\generated\files` match it; later deploys leave master data alone. Keep `DEMO_SHIPMENTS` in `infra/k8s/migrate/job.yaml` equal to the shipment count you generate locally (default 60), or set it to `"0"` to skip demo data. If the login step fails with "rejected by the attribute condition", check that `github_repository` in `terraform.tfvars` is the exact `owner/repo` (not a URL, and capitalization matters), then run `terraform apply` from `infra\terraform` to update the provider condition and service-account binding before retrying the workflow.
 
 ### Open it
 
