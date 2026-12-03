@@ -194,6 +194,55 @@ Deployment Docker se local aur GKE/KEDA se Google Cloud par ho sakta hai. Observ
 
 ## 6. Complete end-to-end workflow
 
+### Workflow diagram: upload se export tak
+
+```mermaid
+flowchart TD
+    A[User uploads files] --> B[FastAPI POST /batches]
+    B --> C[Calculate SHA-256 and check duplicate]
+    C -->|Already uploaded| D[Return duplicate; do not enqueue]
+    C -->|New file| E[Save original in local storage or GCS]
+    E --> F[Save batch and document metadata in PostgreSQL]
+    F --> G[Commit, then enqueue reader task in Celery via Redis]
+
+    G --> H{Detect file format}
+    H -->|Digital PDF| I[PyPDF extracts page text]
+    H -->|Scanned PDF| J[pypdfium2 renders pages]
+    J --> K[Vision model transcribes pages in parallel]
+    H -->|Image| K
+    H -->|Excel or CSV| L[pandas reads sheets and rows]
+    H -->|GST JSON| M[Python parser maps fields directly]
+
+    I --> N[Store page text on Document]
+    K --> N
+    L --> N
+    M --> O[Structured extraction data]
+    N --> P[Classifier identifies document type and page ranges]
+    P --> Q{Multiple documents in bundle?}
+    Q -->|Yes| R[Create child documents for page segments]
+    Q -->|No| S[Select extractor for document type]
+    R --> S
+    S --> T[Extract fields into Pydantic schema]
+    T --> U[Validate; retry once with stronger model if needed]
+    U --> O
+    O --> V[Save extraction JSON in PostgreSQL]
+
+    V --> W{All batch documents complete?}
+    W -->|No| V
+    W -->|Yes| X[Group by PO, supplier+invoice, e-way or batch keys]
+    X --> Y[Create shipment pack and link its documents]
+    Y --> Z[Load PO, GRN and product master data]
+    Z --> AA[Deterministic match engine compares values]
+    AA --> AB{Route}
+    AB -->|No blocking issue| AC[Auto-approved]
+    AB -->|Exception| AD[Agent investigates and proposes action]
+    AB -->|Low confidence or suspicious content| AE[Human review]
+    AD --> AF[Human approves, edits or rejects action]
+    AF --> AG[Resume agent from saved checkpoint]
+    AC --> AH[Export approved invoice to CSV/ERP]
+    AG --> AH
+```
+
 ### Step 1: Upload
 1. React Upload page `POST /batches` ko files bhejti hai.
 2. API har file ko memory me read karta hai.
